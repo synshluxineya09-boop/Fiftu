@@ -14,18 +14,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install CMake
-        uses: lukka/get-cmake@latest
-
-      - name: Find CMake project
+      - name: Extract ZIP
         shell: pwsh
         run: |
-          $file = Get-ChildItem -Path . -Filter CMakeLists.txt -Recurse | Select-Object -First 1
-          if (-not $file) {
-            throw "CMakeLists.txt not found"
+          $zip = Get-ChildItem -Path . -Filter "*.zip" -Recurse |
+            Select-Object -First 1
+
+          if (-not $zip) {
+            throw "ZIP archive not found"
           }
-          $dir = $file.Directory.FullName
-          "SOURCE_DIR=$dir" >> $env:GITHUB_ENV
+
+          Expand-Archive -Path $zip.FullName -DestinationPath source -Force
+
+      - name: Find CMakeLists
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem source -Filter CMakeLists.txt -Recurse |
+            Select-Object -First 1
+
+          if (-not $file) {
+            throw "CMakeLists.txt not found inside ZIP"
+          }
+
+          "SOURCE_DIR=$($file.Directory.FullName)" >> $env:GITHUB_ENV
 
       - name: Configure
         run: cmake -S "$env:SOURCE_DIR" -B build -A x64
@@ -33,7 +44,7 @@ jobs:
       - name: Compile
         run: cmake --build build --config Release --parallel
 
-      - name: Upload build
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: so2_ext-Windows-x64
