@@ -17,8 +17,18 @@ jobs:
       - name: Install CMake
         uses: lukka/get-cmake@latest
 
+      - name: Find CMake project
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem -Path . -Filter CMakeLists.txt -Recurse | Select-Object -First 1
+          if (-not $file) {
+            throw "CMakeLists.txt not found"
+          }
+          $dir = $file.Directory.FullName
+          "SOURCE_DIR=$dir" >> $env:GITHUB_ENV
+
       - name: Configure
-        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S "$env:SOURCE_DIR" -B build -A x64
 
       - name: Compile
         run: cmake --build build --config Release --parallel
@@ -28,5 +38,5 @@ jobs:
         with:
           name: so2_ext-Windows-x64
           path: |
-            build/Release/*.exe
-            build/Release/*.dll
+            build/**/*.exe
+            build/**/*.dll
