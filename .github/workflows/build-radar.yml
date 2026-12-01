@@ -1,20 +1,32 @@
-name: build
-on: [push, workflow_dispatch]
+
+name: Build Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
 jobs:
-  win:
-    runs-on: windows-2022
+  build:
+    runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - name: unpack
-        shell: bash
-        run: 7z x -y -oproj *.zip
-      - name: configure
-        shell: bash
-        run: cmake -S "$(dirname "$(find proj -name CMakeLists.txt | head -1)")" -B build -G "Visual Studio 17 2022" -A x64
-      - name: build
-        shell: bash
-        run: cmake --build build --config Release
-      - uses: actions/upload-artifact@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile
+        run: cmake --build build --config Release --parallel
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
         with:
-          name: so2_esp
-          path: build/Release/so2_esp.dll
+          name: so2_ext-Windows-x64
+          path: |
+            build/Release/*.exe
+            build/Release/*.dll
